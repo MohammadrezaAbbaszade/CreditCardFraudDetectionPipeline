@@ -1,6 +1,7 @@
 from data_prep import load_and_prepare_data
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import confusion_matrix, classification_report, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 
@@ -63,3 +64,44 @@ knn_no_scaling_predictions = knn_no_scaling.predict(X_test)
 show_confusion_matrix(y_test, knn_no_scaling_predictions, "KNN (No Scaling) - Confusion Matrix")
 print(confusion_matrix(y_test, knn_no_scaling_predictions))
 print(classification_report(y_test, knn_no_scaling_predictions))
+
+
+# ======================================================================
+# MODEL 3: Decision Tree, unrestricted depth
+# Trained + evaluated on BOTH train and test to expose overfitting:
+# a tree with no depth limit can memorize the training set.
+# ======================================================================
+print("\n" + "=" * 60)
+print("MODEL 3: Decision Tree (max_depth=None)")
+print("=" * 60)
+
+tree_model = DecisionTreeClassifier(random_state=42)
+tree_model.fit(X_train_scaled, y_train)
+tree_train_predictions = tree_model.predict(X_train_scaled)
+tree_test_predictions = tree_model.predict(X_test_scaled)
+
+show_confusion_matrix(y_train, tree_train_predictions, "Decision Tree - Train Confusion Matrix")
+show_confusion_matrix(y_test, tree_test_predictions, "Decision Tree - Test Confusion Matrix")
+
+print("Train Report (used to check for overfitting):")
+print(classification_report(y_train, tree_train_predictions))
+print("Test Report:")
+print(classification_report(y_test, tree_test_predictions))
+
+
+# ----------------------------------------------------------------------
+# Mandatory Experiment 2 (project section 11): hyperparameter analysis.
+# Compares max_depth values to find the bias/variance sweet spot.
+# ----------------------------------------------------------------------
+print("\n" + "-" * 60)
+print("EXPERIMENT 2: Decision Tree max_depth comparison")
+print("-" * 60)
+
+for depth in [2, 5, 10, None]:
+    depth_model = DecisionTreeClassifier(max_depth=depth, random_state=42)
+    depth_model.fit(X_train_scaled, y_train)
+    depth_predictions = depth_model.predict(X_test_scaled)
+
+    print(f"max_depth = {depth}")
+    print(classification_report(y_test, depth_predictions))
+    print("-" * 40)
