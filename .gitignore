@@ -1,0 +1,16 @@
+# Raw dataset (large file - see README for download instructions)
+data/creditcard.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+
+# IDE
+.idea/
+
+# Generated at runtime
+output.json
