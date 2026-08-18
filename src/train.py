@@ -5,6 +5,8 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import confusion_matrix, classification_report, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
+import pickle
+import os
 
 X_train, X_test, X_train_scaled, X_test_scaled, y_train, y_test, scaler = load_and_prepare_data()
 
@@ -120,7 +122,7 @@ print("=" * 60)
 models = [
     ("Logistic Regression", LogisticRegression(random_state=42)),
     ("KNN", KNeighborsClassifier()),
-    ("Decision Tree", DecisionTreeClassifier(max_depth=5, random_state=42)),
+    ("Decision Tree", DecisionTreeClassifier(max_depth=5,random_state=42))
 ]
 
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
@@ -137,8 +139,31 @@ for name, model in models:
     print("  Mean Precision:", cv_results["test_precision"].mean())
     print("  Mean Recall:", cv_results["test_recall"].mean())
     print("  Mean F1:", cv_results["test_f1"].mean())
-
     cv_predictions = cross_val_predict(model, X_train_scaled, y_train, cv=skf)
     show_confusion_matrix(y_train, cv_predictions, f"{name} - CV Confusion Matrix")
     print(classification_report(y_train, cv_predictions))
     print("-" * 40)
+
+
+
+knn_probabilities = knn.predict_proba(X_test_scaled)[:, 1]
+
+for threshold in [0.3, 0.5, 0.7]:
+    threshold_predictions = (knn_probabilities > threshold).astype(int)
+    show_confusion_matrix(y_test, threshold_predictions, f"KNN - Threshold={threshold}")
+    print(f"Threshold = {threshold}")
+    print(classification_report(y_test, threshold_predictions))
+    print("-" * 40)
+
+
+
+
+os.makedirs("../models", exist_ok=True)
+
+with open("../models/model.pkl", "wb") as f:
+    pickle.dump(knn, f)
+
+with open("../models/scaler.pkl", "wb") as f:
+    pickle.dump(scaler, f)
+
+print("Model and scaler saved successfully.")
