@@ -4,6 +4,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import confusion_matrix, classification_report, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 
 X_train, X_test, X_train_scaled, X_test_scaled, y_train, y_test, scaler = load_and_prepare_data()
 
@@ -104,4 +105,40 @@ for depth in [2, 5, 10, None]:
 
     print(f"max_depth = {depth}")
     print(classification_report(y_test, depth_predictions))
+    print("-" * 40)
+
+
+# ======================================================================
+# 5-FOLD STRATIFIED CROSS VALIDATION (project section 9)
+# Run on X_train_scaled / y_train only - X_test stays untouched for the
+# final evaluation.
+# ======================================================================
+print("\n" + "=" * 60)
+print("CROSS VALIDATION: 5-Fold Stratified (all models)")
+print("=" * 60)
+
+models = [
+    ("Logistic Regression", LogisticRegression(random_state=42)),
+    ("KNN", KNeighborsClassifier()),
+    ("Decision Tree", DecisionTreeClassifier(max_depth=5, random_state=42)),
+]
+
+skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+for name, model in models:
+    cv_results = cross_validate(
+        model,
+        X_train_scaled,
+        y_train,
+        cv=skf,
+        scoring=["precision", "recall", "f1"]
+    )
+    print(f"{name}:")
+    print("  Mean Precision:", cv_results["test_precision"].mean())
+    print("  Mean Recall:", cv_results["test_recall"].mean())
+    print("  Mean F1:", cv_results["test_f1"].mean())
+
+    cv_predictions = cross_val_predict(model, X_train_scaled, y_train, cv=skf)
+    show_confusion_matrix(y_train, cv_predictions, f"{name} - CV Confusion Matrix")
+    print(classification_report(y_train, cv_predictions))
     print("-" * 40)
