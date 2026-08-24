@@ -91,7 +91,27 @@ KNN had the best Precision, Recall, and F1 of the three models in both the singl
 
 **Production note:** KNN's biggest drawback is that it stores the entire training set to make predictions, resulting in a much larger saved model (~54 MB) and slower inference than Logistic Regression or Decision Tree. Given how close the tuned Decision Tree came in cross validation, it would be a reasonable lighter-weight alternative if inference latency or model size become a constraint.
 
-## 8. Running Instructions
+## 8. Bonus: MLP / Neural Network
+
+A simple PyTorch MLP (`src/mlp_model.py`) was added as a 4th, bonus model: `29 -> 32 -> 16 -> 8 -> 1`, ReLU on the hidden layers, no activation on the output (raw logits). Trained for 300 epochs with Adam (`lr=0.001`).
+
+**Class imbalance required a different fix than for the other models.** A first attempt with plain `BCELoss` collapsed to predicting "Legitimate" for every transaction — since ~99.8% of labels are already 0, the model reached a very low average loss without learning the fraud pattern at all (Recall = 0%). This was fixed by switching to `BCEWithLogitsLoss` with `pos_weight ≈ 600` (the legitimate:fraud ratio), which makes each fraud example count ~600x more in the loss. This also required removing the output layer's `Sigmoid`, since `BCEWithLogitsLoss` expects raw logits and applies its own internally.
+
+**Threshold sweep (test set):**
+
+| Threshold | Precision | Recall | F1 |
+|---:|---:|---:|---:|
+| 0.3 | 0.06 | 0.87 | 0.11 |
+| 0.5 | 0.11 | 0.86 | 0.19 |
+| 0.7 | 0.19 | 0.86 | 0.32 |
+| 0.8 | 0.27 | 0.84 | 0.41 |
+| **0.9** | **0.39** | 0.80 | **0.53** |
+
+Because `pos_weight` biases the model toward higher output probabilities across the board, the useful threshold range shifted much higher than KNN's (0.9 vs. 0.3) — a direct consequence of that reweighting.
+
+**Result:** the MLP does not outperform KNN — even at its best threshold, F1 (0.53) stays well below KNN's tuned result (0.83, §7). It was trained with a single, un-tuned architecture, so this isn't a fully fair comparison (see §10). **KNN remains the selected final model**; the MLP is kept as a bonus comparison, not the deployed model — `predict.py` and the saved `models/model.pkl` are unaffected.
+
+## 9. Running Instructions
 
 **Installation**
 ```bash
@@ -107,7 +127,7 @@ Download the dataset from [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/credi
 cd src
 python train.py
 ```
-This loads and prepares the data, trains and evaluates all three models, runs the scaling / hyperparameter / threshold experiments, runs 5-fold cross validation, and saves the final model and scaler to `models/model.pkl` and `models/scaler.pkl`.
+This loads and prepares the data, trains and evaluates all three mandatory models plus the bonus MLP, runs the scaling / hyperparameter / threshold experiments, runs 5-fold cross validation, and saves the final model and scaler to `models/model.pkl` and `models/scaler.pkl`.
 
 **Prediction**
 ```bash
