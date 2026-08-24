@@ -145,7 +145,19 @@ Reads a transaction from `input.json`, prints the prediction, and writes it to `
 }
 ```
 
-## 9. Reflection
+**Prediction API (bonus)**
+```bash
+cd src
+uvicorn api:app --reload
+```
+Wraps `predict.py` in a REST endpoint, `POST /predict`, using the same input/output shape as above. Auto-generated interactive docs are available at `http://127.0.0.1:8000/docs` while the server is running. Example call:
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d @input.json
+```
+
+## 10. Reflection
 
 **Why is Accuracy a misleading metric for this dataset?**
 Because fraud makes up only ~0.17% of transactions, a model that never detects any fraud at all — simply predicting "Legitimate" every time — still reaches ~99.83% Accuracy. The metric reflects the class distribution far more than it reflects the model's actual ability to catch fraud.
@@ -156,6 +168,5 @@ Lowering the classification threshold makes the model flag more transactions as 
 **If given one more week, what would be improved?**
 - Run a proper `GridSearchCV`/`RandomizedSearchCV` over multiple KNN/Decision Tree hyperparameters jointly (e.g., `n_neighbors` and distance metric together), instead of tuning one parameter at a time.
 - Engineer an `hour_of_day` feature from `Time` (`(Time % 86400) // 3600`) instead of dropping it outright, to test whether daily transaction-time patterns add signal.
-- Try the bonus MLP model, and ensemble methods such as Random Forest or Gradient Boosting.
+- Tune the bonus MLP properly (layer sizes, learning rate, epoch count) — it currently underperforms KNN, but was only tried with one un-tuned configuration (§8). Also try ensemble methods such as Random Forest or Gradient Boosting.
 - Address KNN's production cost (large model file, slow inference) — either by benchmarking the near-competitive pruned Decision Tree as a lighter alternative, or by exploring approximate nearest-neighbor techniques.
-- Build the optional FastAPI wrapper around `predict.py` for a real HTTP prediction service.
